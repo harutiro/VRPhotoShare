@@ -31,7 +31,7 @@ export const AlbumViewPage = () => {
   // カスタムフック
   const { album, photos, loading, error, setAlbum, setPhotos } = useAlbumData(custom_id, sortOrder);
   const { addToViewedAlbums, removeFromViewedAlbums } = useViewedAlbums();
-  const { createTempShare, loading: tempShareLoading } = useTempShare();
+  const { createTempShare, loading: tempShareLoading, remainingTime, formatRemainingTime } = useTempShare();
   const {
     selectedPhotos,
     setSelectedPhotos,
@@ -392,6 +392,8 @@ export const AlbumViewPage = () => {
           onSelectAllChange={handleSelectAllChange}
           onCreateTempShare={handleCreateTempShare}
           tempShareLoading={tempShareLoading}
+          remainingTime={remainingTime}
+          formatRemainingTime={formatRemainingTime}
         />
 
         {photos.length === 0 && !loading ? (

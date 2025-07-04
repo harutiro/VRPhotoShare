@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { notifications } from '@mantine/notifications';
 
 interface TempShare {
@@ -9,6 +9,45 @@ interface TempShare {
 export const useTempShare = () => {
   const [loading, setLoading] = useState(false);
   const [tempShare, setTempShare] = useState<TempShare | null>(null);
+  const [remainingTime, setRemainingTime] = useState<number>(0);
+
+  // 残り時間を計算する関数
+  const calculateRemainingTime = useCallback((expiresAt: string): number => {
+    const now = new Date().getTime();
+    const expires = new Date(expiresAt).getTime();
+    const diff = expires - now;
+    return Math.max(0, Math.floor(diff / 1000)); // 秒単位
+  }, []);
+
+  // 残り時間を分:秒形式でフォーマット
+  const formatRemainingTime = useCallback((seconds: number): string => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+  }, []);
+
+  // カウントダウンタイマー
+  useEffect(() => {
+    if (!tempShare) {
+      setRemainingTime(0);
+      return;
+    }
+
+    const updateRemainingTime = () => {
+      const remaining = calculateRemainingTime(tempShare.expires_at);
+      setRemainingTime(remaining);
+      
+      if (remaining <= 0) {
+        setTempShare(null);
+        setRemainingTime(0);
+      }
+    };
+
+    updateRemainingTime();
+    const interval = setInterval(updateRemainingTime, 1000);
+
+    return () => clearInterval(interval);
+  }, [tempShare, calculateRemainingTime]);
 
   const createTempShare = async (customId: string): Promise<TempShare | null> => {
     setLoading(true);
@@ -26,10 +65,13 @@ export const useTempShare = () => {
       
       setTempShare(data);
       
+      const remaining = calculateRemainingTime(data.expires_at);
+      const isExisting = remaining < 590; // 10分未満の場合は既存コード
+      
       notifications.show({
-        title: '一時共有コード生成',
-        message: `共有コード: ${data.share_code}（10分間有効）`,
-        color: 'green',
+        title: isExisting ? '既存の一時共有コード' : '一時共有コード生成',
+        message: `共有コード: ${data.share_code}（残り時間: ${formatRemainingTime(remaining)}）`,
+        color: isExisting ? 'blue' : 'green',
         autoClose: 8000,
       });
       
@@ -76,11 +118,14 @@ export const useTempShare = () => {
 
   const clearTempShare = () => {
     setTempShare(null);
+    setRemainingTime(0);
   };
 
   return {
     loading,
     tempShare,
+    remainingTime,
+    formatRemainingTime,
     createTempShare,
     getAlbumByTempCode,
     clearTempShare,

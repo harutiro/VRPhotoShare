@@ -28,6 +28,8 @@ interface AlbumHeaderProps {
   onSelectAllChange: (checked: boolean) => void;
   onCreateTempShare: () => void;
   tempShareLoading: boolean;
+  remainingTime: number;
+  formatRemainingTime: (seconds: number) => string;
 }
 
 export const AlbumHeader = ({
@@ -45,7 +47,9 @@ export const AlbumHeader = ({
   onDeleteAlbum,
   onSelectAllChange,
   onCreateTempShare,
-  tempShareLoading
+  tempShareLoading,
+  remainingTime,
+  formatRemainingTime
 }: AlbumHeaderProps) => {
   const clipboard = useClipboard({ timeout: 500 });
 
@@ -56,6 +60,20 @@ export const AlbumHeader = ({
       message: 'アルバムリンクをクリップボードにコピーしました。',
       color: 'green',
     });
+  };
+
+  const getTempShareTooltip = () => {
+    if (remainingTime > 0) {
+      return `残り時間: ${formatRemainingTime(remainingTime)}`;
+    }
+    return '10分間有効な4桁コードを生成';
+  };
+
+  const getTempShareColor = () => {
+    if (remainingTime > 0) {
+      return remainingTime > 300 ? 'blue' : 'yellow'; // 5分以下なら黄色
+    }
+    return 'orange';
   };
 
   return (
@@ -120,10 +138,10 @@ export const AlbumHeader = ({
             <IconShare size={20} />
           </ActionIcon>
         </Tooltip>
-        <Tooltip label="10分間有効な4桁コードを生成">
+        <Tooltip label={getTempShareTooltip()}>
           <ActionIcon
             variant="filled"
-            color="orange"
+            color={getTempShareColor()}
             onClick={onCreateTempShare}
             size="lg"
             loading={tempShareLoading}

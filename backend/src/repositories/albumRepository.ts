@@ -36,6 +36,18 @@ export const createTempShare = async (custom_id: string) => {
     // 既存の期限切れ共有を削除
     await client.query('DELETE FROM temp_shares WHERE expires_at < NOW()');
     
+    // 既存の有効な共有コードを確認
+    const existingShare = await client.query(
+      'SELECT * FROM temp_shares WHERE album_custom_id = $1 AND expires_at > NOW()',
+      [custom_id]
+    );
+    
+    // 既存の有効なコードがある場合はそれを返す
+    if (existingShare.rows.length > 0) {
+      await client.query('COMMIT');
+      return existingShare.rows[0];
+    }
+    
     // 新しい4桁コードを生成（重複チェック付き）
     let shareCode: string;
     let existingResult: any;
