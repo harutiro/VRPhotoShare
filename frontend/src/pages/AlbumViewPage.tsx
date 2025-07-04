@@ -19,6 +19,7 @@ import { useWorldGrouping } from '../hooks/useWorldGrouping';
 import { usePhotoActions } from '../hooks/usePhotoActions';
 import { useAlbumActions } from '../hooks/useAlbumActions';
 import { useViewedAlbums } from '../hooks/useViewedAlbums';
+import { useTempShare } from '../hooks/useTempShare';
 
 export const AlbumViewPage = () => {
   const { custom_id } = useParams<{ custom_id: string }>();
@@ -30,6 +31,7 @@ export const AlbumViewPage = () => {
   // カスタムフック
   const { album, photos, loading, error, setAlbum, setPhotos } = useAlbumData(custom_id, sortOrder);
   const { addToViewedAlbums, removeFromViewedAlbums } = useViewedAlbums();
+  const { createTempShare, loading: tempShareLoading } = useTempShare();
   const {
     selectedPhotos,
     setSelectedPhotos,
@@ -117,6 +119,12 @@ export const AlbumViewPage = () => {
 
   const handleBulkDownloadClick = () => {
     handleBulkDownload(selectedPhotos);
+  };
+
+  const handleCreateTempShare = async () => {
+    if (custom_id) {
+      await createTempShare(custom_id);
+    }
   };
 
   // ローディング・エラー状態
@@ -382,6 +390,8 @@ export const AlbumViewPage = () => {
           onBulkDownload={handleBulkDownloadClick}
           onDeleteAlbum={handleDeleteAlbum}
           onSelectAllChange={handleSelectAllChange}
+          onCreateTempShare={handleCreateTempShare}
+          tempShareLoading={tempShareLoading}
         />
 
         {photos.length === 0 && !loading ? (

@@ -3,14 +3,13 @@ import { notifications } from '@mantine/notifications';
 
 export const useAlbumCreation = (onSuccess?: (customId: string) => void) => {
   const [name, setName] = useState('');
-  const [customId, setCustomId] = useState('');
   const [loading, setLoading] = useState(false);
 
   const validateInput = (): boolean => {
-    if (!name.trim() || !customId.trim()) {
+    if (!name.trim()) {
       notifications.show({
         title: '入力エラー',
-        message: 'アルバム名とアルバムIDは必須です。',
+        message: 'アルバム名は必須です。',
         color: 'red',
       });
       return false;
@@ -26,7 +25,7 @@ export const useAlbumCreation = (onSuccess?: (customId: string) => void) => {
       const response = await fetch('/api/albums', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, custom_id: customId }),
+        body: JSON.stringify({ name }),
       });
       const data = await response.json();
 
@@ -41,8 +40,11 @@ export const useAlbumCreation = (onSuccess?: (customId: string) => void) => {
       });
 
       if (onSuccess) {
-        onSuccess(customId);
+        onSuccess(data.custom_id);
       }
+      
+      // フォームをリセット
+      setName('');
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'アルバムの作成に失敗しました。';
       notifications.show({
@@ -58,8 +60,6 @@ export const useAlbumCreation = (onSuccess?: (customId: string) => void) => {
   return {
     name,
     setName,
-    customId,
-    setCustomId,
     loading,
     createAlbum
   };

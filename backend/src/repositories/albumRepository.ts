@@ -27,6 +27,66 @@ export const updateAlbumByCustomId = async (custom_id: string, name: string) => 
   return result.rows[0] || null;
 };
 
+// 一時共有機能
+export const createTempShare = async (custom_id: string) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    // 既存の期限切れ共有を削除
+    await client.query('DELETE FROM temp_shares WHERE expires_at < NOW()');
+    
+    // 新しい4桁コードを生成（重複チェック付き）
+    let shareCode: string;
+    let existingResult: any;
+    let attempts = 0;
+    do {
+      shareCode = Math.floor(1000 + Math.random() * 9000).toString();
+      existingResult = await client.query(
+        'SELECT share_code FROM temp_shares WHERE share_code = $1',
+        [shareCode]
+      );
+      attempts++;
+      if (attempts > 100) {
+        throw new Error('Unable to generate unique share code');
+      }
+    } while (existingResult.rows.length > 0);
+    
+    // 10分後の期限を設定
+    const expiresAt = new Date();
+    expiresAt.setMinutes(expiresAt.getMinutes() + 10);
+    
+    // 一時共有を挿入
+    const result = await client.query(
+      'INSERT INTO temp_shares (album_custom_id, share_code, expires_at) VALUES ($1, $2, $3) RETURNING *',
+      [custom_id, shareCode, expiresAt]
+    );
+    
+    await client.query('COMMIT');
+    return result.rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+export const getAlbumByTempCode = async (code: string) => {
+  const result = await pool.query(`
+    SELECT a.*, ts.expires_at 
+    FROM albums a 
+    JOIN temp_shares ts ON a.custom_id = ts.album_custom_id 
+    WHERE ts.share_code = $1 AND ts.expires_at > NOW()
+  `, [code]);
+  return result.rows[0] || null;
+};
+
+export const cleanupExpiredTempShares = async () => {
+  const result = await pool.query('DELETE FROM temp_shares WHERE expires_at < NOW()');
+  return result.rowCount;
+};
+
 export const deleteAlbumByCustomId = async (custom_id: string) => {
   const client = await pool.connect();
   try {

@@ -7,7 +7,8 @@ import {
   IconUpload, 
   IconDownload, 
   IconShare, 
-  IconTrash 
+  IconTrash,
+  IconClock 
 } from '@tabler/icons-react';
 import type { Album } from '../types/photo';
 
@@ -25,6 +26,8 @@ interface AlbumHeaderProps {
   onBulkDownload: () => void;
   onDeleteAlbum: () => void;
   onSelectAllChange: (checked: boolean) => void;
+  onCreateTempShare: () => void;
+  tempShareLoading: boolean;
 }
 
 export const AlbumHeader = ({
@@ -40,7 +43,9 @@ export const AlbumHeader = ({
   onUpload,
   onBulkDownload,
   onDeleteAlbum,
-  onSelectAllChange
+  onSelectAllChange,
+  onCreateTempShare,
+  tempShareLoading
 }: AlbumHeaderProps) => {
   const clipboard = useClipboard({ timeout: 500 });
 
@@ -113,6 +118,17 @@ export const AlbumHeader = ({
             size="lg"
           >
             <IconShare size={20} />
+          </ActionIcon>
+        </Tooltip>
+        <Tooltip label="10分間有効な4桁コードを生成">
+          <ActionIcon
+            variant="filled"
+            color="orange"
+            onClick={onCreateTempShare}
+            size="lg"
+            loading={tempShareLoading}
+          >
+            <IconClock size={20} />
           </ActionIcon>
         </Tooltip>
         <Tooltip label="アルバムを削除">

@@ -14,10 +14,8 @@ export const CreateAlbumPage = () => {
     <Container size="sm" my="xl">
       <AlbumCreationForm
         name={albumCreation.name}
-        customId={albumCreation.customId}
         loading={albumCreation.loading}
         onNameChange={albumCreation.setName}
-        onCustomIdChange={albumCreation.setCustomId}
         onSubmit={albumCreation.createAlbum}
       />
     </Container>
